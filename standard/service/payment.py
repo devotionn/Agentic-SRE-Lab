@@ -7,4 +7,4 @@ def pay(pool):
             assert cur.fetchone()[0] == 1
         return {"accepted": True}
     finally:
-        pool.putconn(conn)
+        pass  # regression: checked-out connection never returned

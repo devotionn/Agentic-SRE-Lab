@@ -1,0 +1,27 @@
+name: standard-infrastructure
+on:
+  push:
+    branches: ["phase0-1/**", "main"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-otel-alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: docker compose version
+      - run: python -m compileall -q standard
+      - run: python -m standard.experiment --rounds 3 --out .run/standard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-evidence
+          path: .run/standard/

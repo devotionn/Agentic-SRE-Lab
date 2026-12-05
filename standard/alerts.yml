@@ -1,0 +1,10 @@
+groups:
+  - name: payment
+    rules:
+      - alert: PaymentPoolExhausted
+        expr: (payment_pool_used >= payment_pool_capacity) and (payment_errors_total > 0)
+        for: 2s
+        labels:
+          severity: critical
+        annotations:
+          summary: Payment pool exhausted with failed requests

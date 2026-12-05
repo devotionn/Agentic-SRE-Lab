@@ -1,0 +1,57 @@
+name: agentic-sre-lab
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab-only-password
+      POSTGRES_DB: lab
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U lab -d lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+    cpus: 1
+  payment:
+    build:
+      context: ${SRE_BUILD_CONTEXT:?run standard.experiment}
+    environment:
+      RELEASE_COMMIT: ${SRE_RELEASE_COMMIT:?run standard.experiment}
+      DATABASE_URL: postgresql://lab:lab-only-password@postgres:5432/lab
+      OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    ports: ["127.0.0.1:18080:8080"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./standard/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./standard/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:19090:9090"]
+    mem_limit: 512m
+    cpus: 1
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ./standard/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports: ["127.0.0.1:19093:9093"]
+    mem_limit: 256m
+    cpus: 0.5
+  jaeger:
+    image: jaegertracing/all-in-one:1.63.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["127.0.0.1:16686:16686"]
+    mem_limit: 512m
+    cpus: 1

@@ -5,6 +5,6 @@ def pay(pool):
         with conn.cursor() as cur:
             cur.execute("SELECT 1")
             assert cur.fetchone()[0] == 1
-        return {"accepted": True}
+        return {"accepted": True, "schema": 3}
     finally:
-        pass  # regression: checked-out connection never returned
+        pool.putconn(conn)

@@ -5,6 +5,6 @@ def pay(pool):
         with conn.cursor() as cur:
             cur.execute("SELECT 1")
             assert cur.fetchone()[0] == 1
-        return {"accepted": True, "schema": 3}
+        return {"accepted": True}
     finally:
-        pool.putconn(conn)
+        pass

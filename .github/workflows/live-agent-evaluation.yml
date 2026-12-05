@@ -1,0 +1,28 @@
+name: live-agent-evaluation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Live investigation (requires configured model)
+        env:
+          SRE_MODEL_API_KEY: ${{ secrets.SRE_MODEL_API_KEY }}
+          SRE_MODEL_URL: ${{ secrets.SRE_MODEL_URL }}
+          SRE_MODEL_ID: ${{ vars.SRE_MODEL_ID }}
+        run: python -m standard.experiment --rounds 1 --live --out .run/live-standard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-standard-evidence
+          path: .run/live-standard/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -35,7 +35,7 @@ def sample(payload):
 def active_alerts(payload):
     return [x for x in payload if x.get("labels",{}).get("alertname")=="PaymentPoolExhausted" and x.get("status",{}).get("state")=="active"]
 
-def trial(ref,out):
+def trial(ref,out,live=False):
     out=out.resolve(); out.mkdir(parents=True,exist_ok=True)
     sha=RELEASES[ref]; project="srelab"+uuid.uuid4().hex[:10]
     fault=ref=="v2"; expected=4 if fault else 0
@@ -63,13 +63,14 @@ def trial(ref,out):
             actual_hash=command("exec","-T","payment","sha256sum","/app/payment.py").split()[0]
             save("release.json",{"release_id":sha,"service_name":"payment","repository_url":"https://github.com/devotionn/Agentic-SRE-Lab","git_commit":sha,"image_id":image_id,"image_digest":None,"source_sha256":source_hash,"container_source_sha256":actual_hash,"deployed_at":time.time(),"environment":"isolated-compose"})
             assert actual_hash==source_hash
-            codes=[]; traces=[]
+            start=time.time(); codes=[]; traces=[]
             for _ in range(8):
                 try:
                     with urlopen(Request(PAY+"/pay",data=b"{}"),timeout=8) as response:
                         codes.append(response.status); traces.append(json.load(response)["trace_id"])
                 except HTTPError as e:
                     codes.append(e.code); traces.append(json.load(e)["trace_id"])
+            end=time.time()
             save("requests.json",{"codes":codes,"trace_ids":traces})
             assert codes==([200]*4+[503]*4 if fault else [200]*8),codes
             metrics={}
@@ -93,6 +94,18 @@ def trial(ref,out):
                 trace_data.append(payload)
             save("traces.json",trace_data)
             result={"release":sha,"codes":codes,"pool_used":expected,"alert_firing":fault,"trace_count":len(trace_data),"source_exact":True,"passed":True}
+            if live:
+                from standard.gateway import StandardGateway
+                from lab.agent import investigate
+                manifest=json.loads((out/"release.json").read_text())
+                gateway=StandardGateway(ROOT,manifest,out/"agent-raw",start,end,traces,metric,lambda tid:get(JAEGER+"/api/traces/"+tid),lambda:command("logs","--no-color","--no-log-prefix","payment",timeout=20))
+                agent=investigate(gateway)
+                save("agent-rca.json",agent)
+                save("agent-evidence.json",list(gateway.items.values()))
+                save("agent-tool-calls.json",gateway.calls)
+                grade=gateway.grade(agent)
+                save("agent-grade.json",grade)
+                result["agent_grade"]=grade
             save("result.json",result); return result
         except Exception as exc:
             save("failure.json",{"error":type(exc).__name__,"message":str(exc)[:2000]})
@@ -102,15 +115,18 @@ def trial(ref,out):
             try: (out/"compose.log").write_text(command("logs","--no-color",check=False,timeout=30))
             finally: (out/"cleanup.log").write_text(command("down","-v","--remove-orphans",timeout=90))
 
-def run(out,rounds):
+def run(out,rounds,live=False):
     out=Path(out); out.mkdir(parents=True,exist_ok=True); results=[]
     for index in range(rounds):
-        runs={ref:trial(ref,out/f"round-{index+1}"/ref) for ref in ("v1","v2","v3")}
+        runs={ref:trial(ref,out/f"round-{index+1}"/ref,live=live and index==0 and ref=="v2") for ref in ("v1","v2","v3")}
         results.append(runs)
     report={"case":"INC-0001","rounds":results,"passed":True,"limitations":["pre-authored control","public fixture","single-service real OTel spans, not a multi-service distributed trace","no live model or dynamic Agent repair","local image ID, not registry digest"]}
     (out/"summary.json").write_text(json.dumps(report,indent=2))
     print(json.dumps({"passed":True,"rounds":len(results)}))
+    if live:
+        grade=results[0]["v2"]["agent_grade"]
+        if grade["agent_status"]!="Probable" or not grade["coverage_gate"]: raise SystemExit("Live evaluation BLOCKED or evidence gate not satisfied")
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(); p.add_argument("--out",default=".run/standard"); p.add_argument("--rounds",type=int,choices=(1,3),default=3); a=p.parse_args()
-    run(a.out,a.rounds)
+    p=argparse.ArgumentParser(); p.add_argument("--out",default=".run/standard"); p.add_argument("--rounds",type=int,choices=(1,3),default=3); p.add_argument("--live",action="store_true"); a=p.parse_args()
+    run(a.out,a.rounds,a.live)

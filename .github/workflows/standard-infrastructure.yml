@@ -25,3 +25,5 @@ jobs:
         with:
           name: standard-evidence
           path: .run/standard/
+          include-hidden-files: true
+          if-no-files-found: error

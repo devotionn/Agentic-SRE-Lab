@@ -21,3 +21,5 @@ jobs:
         with:
           name: local-evidence
           path: .run/
+          include-hidden-files: true
+          if-no-files-found: error

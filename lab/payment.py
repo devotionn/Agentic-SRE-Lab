@@ -22,6 +22,6 @@ def pay(pool, request_id):
     conn = pool.acquire()
     try:
         conn.execute('SELECT COUNT(*) FROM payments').fetchone()
-        return {'accepted': True}
+        return {'accepted': True, 'schema': 3}
     finally:
-        pass  # regression: connection is not returned
+        pool.release(conn)

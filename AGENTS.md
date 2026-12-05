@@ -1,0 +1,2 @@
+# Engineering contract
+Evidence first; verification before repair; never fabricate CI, telemetry or benchmark results. Read STATUS.md before edits. Keep release fixtures reachable; do not squash/rebase the fixture history. Never expose secrets or grant shell/Docker socket access to model tools. Only isolated lab writes. No production changes, no agent auto-merge. Keep phase status honest and archive actual tests. Chinese-first docs.

@@ -38,11 +38,7 @@ def metric(name, evaluation):
 
 def metric_snapshot(gateway, expected):
     """The same gate is used by the ordinary evaluator and live Agent."""
-    item=gateway.collect("query_metrics")
-    if not gateway.validate([item["evidence_id"]]):
-        return None
-    values={n:s["value"] for n,s in item["selected_samples"].items()}
-    return item if values==expected else None
+    return gateway.poll_metric_snapshot(expected)
 
 def ready_metrics():
     now=time.time()
@@ -50,7 +46,9 @@ def ready_metrics():
     # Readiness is a separate pre-incident observation; its timestamp
     # contract is bounded relative to now, not the later request window.
     checked=assess(payload,SCOPE,now-SCOPE.max_sample_age,now-SCOPE.max_sample_age,now,time.time())
-    return checked["evidence_applicability"]=="applicable" and checked["selected_samples"]["payment_pool_used"]["value"]==0
+    return checked["evidence_applicability"]=="applicable" and {
+        n:s["value"] for n,s in checked["selected_samples"].items()
+    }==dict(zip(REQUIRED_METRICS,(0,0,0,4),strict=True))
 
 def active_alerts(payload):
     return [x for x in payload if x.get("labels",{}).get("alertname")=="PaymentPoolExhausted" and x.get("status",{}).get("state")=="active"]
@@ -103,7 +101,7 @@ def trial(ref,out,live=False):
                 metrics=until(lambda:metric_snapshot(gateway,expected_metrics),bool,timeout=SCOPE.post_event_grace)
             finally:
                 save("metric-evidence.json",list(gateway.items.values()))
-                save("metric-tool-calls.json",gateway.calls)
+                save("metric-tool-calls.json",gateway.poll_calls)
             save("prometheus.json",metrics["structured_payload"])
             if fault:
                 prom_alerts=until(lambda:get(PROM+"/api/v1/alerts"),lambda x:any(a["labels"]["alertname"]=="PaymentPoolExhausted" and a["state"]=="firing" for a in x["data"]["alerts"]))

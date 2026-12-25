@@ -11,7 +11,7 @@
 
 ## 证据生命周期
 
-可信 Compose 配置 -> 请求事件窗口 -> 对固定指标集合发起带显式 time 的 instant query（range selector） -> 原始 matrix -> 逐指标精确标签匹配 -> 选最新原始样本 -> 时间与数值校验 -> 原始 JSON + SHA256 -> 可引用证据/拒绝原因 -> Agent 引用和覆盖门禁。普通实验和 live Agent 共用 StandardGateway；首次成功固定求值时间，后续 Agent 不会读取其他时间窗口的最新状态。
+可信 Compose 配置 -> 请求事件窗口 -> 对固定指标集合发起带显式 time 的 instant query（range selector） -> 原始 matrix -> 逐指标精确标签匹配 -> 选最新原始样本 -> 时间与数值校验 -> 原始 JSON + SHA256 -> 可引用证据/拒绝原因 -> Agent 引用和覆盖门禁。普通实验和 live Agent 共用 StandardGateway；首次完整业务预期匹配且证据门禁通过后才固定求值时间，后续 Agent 不会读取其他时间窗口的最新状态。
  
 - event time：请求开始到结束；sample time：range matrix values 中真实采样时间；query evaluation time：明确传入 Prometheus 的 time；collection time：控制器取证完成时间。
 - job=payment、instance=payment:8080 来自版本化受信配置（与 prometheus.yml 一致）；四个必需指标，单目标严格匹配；混杂、重复、缺标签、未知指标名直接拒绝。
@@ -33,3 +33,5 @@
 |回归|原有 7 项、聚焦 pytest、全量 pytest、make test、compileall|
 
 本地执行机没有 Docker，单轮实验与 make standard 均因 docker 命令不存在停止；不能宣称本地真实标准实验通过。GitHub Actions 必须另行验证本增量 SHA 的三轮实测及归档。历史 CI 不代替本次 CI。
+
+第一轮独立审核修复与新增边界见 [审核记录](review-round1-hardening.md)。

@@ -22,7 +22,7 @@ make demo
 
 ### Evidence Scope & Freshness Validation
 
-标准实验和可选 live Agent 共享同一个证据网关。四个必需指标必须属于受信 job/instance，并使用 Prometheus 原始样本时间验证事件后的有限取证窗口；不匹配、过期、非法或歧义证据不可用于有效结论。运行 `python -m pytest -q tests/test_metric_scope.py tests/test_standard_gateway.py`，不需要模型或 Docker。详见 [测试与证据生命周期](docs/delivery/metric-scope-validation.md)。
+标准实验和可选 live Agent 共享同一个证据网关。四个必需指标必须属于受信 job/instance，并使用 Prometheus 原始样本时间验证事件后的有限取证窗口；不匹配、过期、非法或歧义证据不可用于有效结论。运行 `python -m pytest -q tests/test_metric_scope.py tests/test_standard_gateway.py`，不需要模型或 Docker。详见 [测试与证据生命周期](docs/delivery/metric-scope-validation.md)。第一轮独立审核修复：业务预期满足后才冻结、完整 envelope 封印、轮询与调查独立预算；参见 [审核修复记录](docs/delivery/review-round1-hardening.md)。
 
 [状态](STATUS.md) · [架构](docs/architecture/overview.md) · [研究](docs/research/source-code-audit.md)
 

@@ -1,3 +1,5 @@
+# Trusted isolated profile: keep job, instance and scrape interval in sync
+# with standard/metric_scope.py. Never derive scope from metric responses.
 global:
   scrape_interval: 2s
   evaluation_interval: 2s

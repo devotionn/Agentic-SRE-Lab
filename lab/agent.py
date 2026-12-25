@@ -22,6 +22,8 @@ def investigate(gateway):
             elif answer.get('status') in ('Probable','Unknown') and isinstance(answer.get('evidence_ids'),list):
                 ids=answer['evidence_ids']
                 if (ids or answer['status']=='Probable') and not gateway.validate(ids): raise ValueError('invalid evidence references')
+                if answer['status']=='Probable' and hasattr(gateway,'grade') and not gateway.grade(answer)['coverage_gate']:
+                    raise ValueError('insufficient applicable evidence coverage')
                 return dict(answer,model=model,audit=audit)
             else: raise ValueError('invalid model decision')
         except (OSError,ValueError,KeyError,TypeError,IndexError) as exc: return {'status':'Unknown','reason':type(exc).__name__,'audit':audit}

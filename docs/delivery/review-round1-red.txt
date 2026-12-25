@@ -1,0 +1,15 @@
+...FF                                                                    [100%]
+=================================== FAILURES ===================================
+_________________ test_retry_advances_until_expected_then_pins _________________
+tests/test_sre_review.py:44: in test_retry_advances_until_expected_then_pins
+    assert accepted is not None, "Retry must see the later 8-request snapshot"
+E   AssertionError: Retry must see the later 8-request snapshot
+E   assert None is not None
+_________________ test_inconsistent_time_metadata_not_accepted _________________
+tests/test_sre_review.py:60: in test_inconsistent_time_metadata_not_accepted
+    assert saved["observed_at"] == 105
+E   assert 1 == 105
+=========================== short test summary info ============================
+FAILED tests/test_sre_review.py::test_retry_advances_until_expected_then_pins
+FAILED tests/test_sre_review.py::test_inconsistent_time_metadata_not_accepted
+2 failed, 3 passed in 0.08s

@@ -1,0 +1,6 @@
+correct: accepted=True expected=True PASS
+empty: accepted=False expected=False PASS
+wrong_instance: accepted=True expected=False FAIL
+stale: accepted=True expected=False FAIL
+wrong_job: accepted=True expected=False FAIL
+mixed: accepted=True expected=False FAIL

@@ -1,0 +1,95 @@
+.FFF.FF.F.FFF.FFF.F.                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_metric_contract[wrong_instance-<lambda>-False] ______________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-88bf74cef94149cb9a45d08dd83ce3a8'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2b1922d0>.validate
+________________ test_metric_contract[wrong_job-<lambda>-False] ________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-bb315ec4eb0d429c96dc0d9f69861760'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a682960>.validate
+_______________ test_metric_contract[wrong_name-<lambda>-False] ________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-8d9c503841514d4885a28028eb6ee084'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a682b40>.validate
+__________________ test_metric_contract[stale-<lambda>-False] __________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-9a48a512555c4ce3b0aaf2de0032286c'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a680bc0>.validate
+_________________ test_metric_contract[future-<lambda>-False] __________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-5b28d580f20343899296059efa99f92b'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a681820>.validate
+___________ test_metric_contract[boundary_before_end-<lambda>-False] ___________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-547f016705074519ac7770767e7b0603'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a6828d0>.validate
+______________ test_metric_contract[missing_label-<lambda>-False] ______________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-f553c2fc8c804065871ade90c162a056'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a6827b0>.validate
+__________________ test_metric_contract[mixed-<lambda>-False] __________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-c17c7ef6b0344d82bb4b7bbcd7698063'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a680830>.validate
+________________ test_metric_contract[duplicate-<lambda>-False] ________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-1eeae18a2cae4a019148750be122ed19'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a681940>.validate
+___________________ test_metric_contract[nan-<lambda>-False] ___________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-c1e72e62b6b8416596eb96bd1e987224'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a680d70>.validate
+________________ test_metric_contract[infinity-<lambda>-False] _________________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-b42ef22a68144817b9248e7a51df56db'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a683b90>.validate
+__________ test_metric_contract[evaluation_not_sample-<lambda>-False] __________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-4d536709c5a84cd6a40b92b13242b039'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a684950>.validate
+__________ test_metric_contract[duplicate_sample_time-<lambda>-False] __________
+tests/test_metric_scope.py:48: in test_metric_contract
+    assert g.validate([e["evidence_id"]]) is accepted
+E   AssertionError: assert True is False
+E    +  where True = validate(['E-78e9bdc5ccbd4817ae261b4b8dfe7c08'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f5b2a687200>.validate
+=========================== short test summary info ============================
+FAILED tests/test_metric_scope.py::test_metric_contract[wrong_instance-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[wrong_job-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[wrong_name-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[stale-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[future-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[boundary_before_end-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[missing_label-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[mixed-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[duplicate-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[nan-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[infinity-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[evaluation_not_sample-<lambda>-False]
+FAILED tests/test_metric_scope.py::test_metric_contract[duplicate_sample_time-<lambda>-False]
+13 failed, 7 passed in 0.08s

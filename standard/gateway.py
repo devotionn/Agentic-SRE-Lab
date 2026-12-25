@@ -2,6 +2,7 @@
 import hashlib, json, re, subprocess, time, uuid
 from pathlib import Path
 from lab.evidence import canonical
+from standard.metric_scope import REQUIRED_METRICS, SCOPE, assess
 
 TOOLS={"query_metrics","query_logs","query_traces","resolve_release_commit","search_versioned_source"}
 class StandardGateway:
@@ -11,17 +12,30 @@ class StandardGateway:
         self.start=start; self.end=end; self.trace_ids=tuple(trace_ids)
         self.metric=metric; self.get=get; self.log_reader=log_reader
         self.incident="INC-"+uuid.uuid4().hex
-        self.items={}; self.calls=[]
+        self.items={}; self.calls=[]; self._digests={}; self._metric_checks={}
+        self.metric_scope=SCOPE; self._metric_evaluation=None
         self.sha=self.manifest["git_commit"]
         if not re.fullmatch(r"[0-9a-f]{40}",self.sha): raise ValueError("invalid SHA")
         if not all(re.fullmatch(r"[0-9a-f]{32}",tid) for tid in self.trace_ids): raise ValueError("invalid trace IDs")
     def collect(self, tool):
         if tool not in TOOLS: raise PermissionError("denied")
         if len(self.calls)>=12: raise ValueError("budget exhausted")
+        evaluation=None
+        validation={}
         try:
             if tool=="query_metrics":
-                payload={n:self.metric(n) for n in ("payment_requests_total","payment_errors_total","payment_pool_used","payment_pool_capacity")}
-                if not all(x.get("status")=="success" and x["data"]["result"] for x in payload.values()): raise ValueError("missing metric sample")
+                evaluation=self._metric_evaluation
+                if evaluation is None:
+                    evaluation=min(time.time(),self.end+self.metric_scope.post_event_grace)
+                payload={}
+                for name in REQUIRED_METRICS:
+                    try:
+                        payload[name]=self.metric(name,evaluation)
+                    except (OSError,ValueError,KeyError,TypeError) as exc:
+                        payload[name]={"error_type":type(exc).__name__}
+                validation=assess(payload,self.metric_scope,self.start,self.end,evaluation,time.time())
+                if not any(isinstance(x,dict) and x.get("status")=="success" for x in payload.values()):
+                    raise ValueError("metric collection failed")
             elif tool=="query_logs":
                 payload=[]
                 for line in self.log_reader().splitlines():
@@ -48,22 +62,57 @@ class StandardGateway:
             raw=canonical(payload)
             if len(raw)>60000: raise ValueError("evidence too large")
             status="ok"
+            if tool=="query_metrics":
+                if not all(isinstance(x,dict) and x.get("status")=="success" for x in payload.values()):
+                    status="partial"
+                if status=="ok" and validation["evidence_applicability"]=="applicable":
+                    self._metric_evaluation=evaluation
         except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
-            payload={"error_type":type(exc).__name__}; status="failed"; raw=canonical(payload)
+            if tool!="query_metrics" or not isinstance(locals().get("payload"),dict) or str(exc)=="evidence too large":
+                payload={"error_type":type(exc).__name__}
+            status="failed"; raw=canonical(payload)
+            validation={"scope_validation":"not_verified","freshness_validation":"not_verified",
+                        "evidence_applicability":"rejected","rejection_reasons":[str(exc)]}
         key="E-"+uuid.uuid4().hex
         digest=hashlib.sha256(raw).hexdigest()
         (self.raw/(key+".json")).write_bytes(raw)
         item={"evidence_id":key,"incident_id":self.incident,"source":tool,"evidence_type":tool,"query_parameters":{"service":"payment"},"observed_at":self.end,"collected_at":time.time(),"time_window":[self.start,self.end],"release_id":self.sha,"raw_artifact_uri":key+".json","content_hash":digest,"collection_status":status,"structured_payload":payload,"provenance":"isolated compose live query","limitations":"single service; metrics cumulative within isolated deployment"}
+        item.update({"integrity_status":"verified","scope_validation":"not_evaluated",
+                     "freshness_validation":"not_evaluated","evidence_applicability":"applicable" if status=="ok" else "rejected",
+                     "rejection_reasons":[] if status=="ok" else ["collection_failed"]})
+        item.update(validation)
+        if tool=="query_metrics":
+            item["query_parameters"].update({"job":self.metric_scope.job,"instance":self.metric_scope.instance,
+                "range_seconds":self.metric_scope.range_seconds,"query_evaluation_time":evaluation})
+            item["event_time_window"]=[self.start,self.end]
+            item["query_evaluation_time"]=evaluation
+            item["observed_at"]=max((s["sample_time"] for s in item.get("selected_samples",{}).values()),default=None)
+            item["limitations"]="isolated single-target cumulative post-event sample; not causal proof"
+        self._digests[key]=digest
+        if tool=="query_metrics":
+            self._metric_checks[key]=(evaluation,item["collected_at"])
         self.items[key]=item; self.calls.append({"tool":tool,"status":status,"evidence_id":key})
         return item
     def validate(self, ids):
         if not ids or not all(isinstance(i,str) for i in ids): return False
         for key in ids:
             e=self.items.get(key)
-            if not e or e["incident_id"]!=self.incident or e["release_id"]!=self.sha or e["collection_status"]!="ok": return False
+            if not e or e["incident_id"]!=self.incident or e["release_id"]!=self.sha: return False
             try: raw=(self.raw/(key+".json")).read_bytes()
-            except OSError: return False
-            if hashlib.sha256(raw).hexdigest()!=e["content_hash"] or raw!=canonical(e["structured_payload"]): return False
+            except OSError:
+                e.update(integrity_status="failed",evidence_applicability="rejected",rejection_reasons=["raw_artifact_missing"])
+                return False
+            if hashlib.sha256(raw).hexdigest()!=self._digests.get(key) or raw!=canonical(e["structured_payload"]) or e["content_hash"]!=self._digests.get(key):
+                e.update(integrity_status="failed",evidence_applicability="rejected",rejection_reasons=["raw_artifact_tampered"])
+                return False
+            if e["collection_status"]!="ok" or e["evidence_applicability"]!="applicable": return False
+            if e["source"]=="query_metrics":
+                checked=assess(e["structured_payload"],self.metric_scope,self.start,self.end,
+                               *self._metric_checks[key])
+                if checked["evidence_applicability"]!="applicable":
+                    e.update(checked)
+                    return False
+                e.update(checked)
         return True
     def grade(self, report):
         ids=report.get("evidence_ids",[])

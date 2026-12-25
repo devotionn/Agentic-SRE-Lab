@@ -1,7 +1,7 @@
 name: standard-infrastructure
 on:
   push:
-    branches: ["phase0-1/**", "main"]
+    branches: ["phase0-1/**", "fix/metric-evidence-scope", "main"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -18,12 +18,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: docker compose version
+      - run: python -m pip install pytest==9.0.2
+      - run: python -m pytest -q tests/test_metric_scope.py tests/test_standard_gateway.py --junitxml=.run/standard-gateway-junit.xml
       - run: python -m compileall -q standard
       - run: python -m standard.experiment --rounds 3 --out .run/standard
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: standard-evidence
-          path: .run/standard/
+          path: |
+            .run/standard/
+            .run/standard-gateway-junit.xml
           include-hidden-files: true
           if-no-files-found: error

@@ -16,9 +16,13 @@ make demo
 
 ## 标准实验
 
-需要 Docker Compose v2。运行 `make standard`：真实 PostgreSQL 池泄漏、Prometheus 规则、Alertmanager 告警、OTel SDK 导出至 Jaeger。每轮构建对应 Git 版本，校验容器源码哈希。默认三轮。此实现待当前 SHA CI 验证；已新增标准遥测只读 Agent 入口 `make evaluate-standard`，真实模型未验收。见 [运行文档](docs/operations/standard-profile.md)。
+需要 Docker Compose v2。运行 `make standard`：真实 PostgreSQL 池泄漏、Prometheus 规则、Alertmanager 告警、OTel SDK 导出至 Jaeger。每轮构建对应 Git 版本，校验容器源码哈希。默认三轮。历史基线 CI 已通过；本增量实际状态见 STATUS。已新增标准遥测只读 Agent 入口 `make evaluate-standard`，真实模型未验收。见 [运行文档](docs/operations/standard-profile.md)。
 
 结果位于 .run/；CI Artifact 保留真实输出。配置环境变量后可执行 make evaluate，缺少凭据时 BLOCKED，模型结果非确定性验收。
+
+### Evidence Scope & Freshness Validation
+
+标准实验和可选 live Agent 共享同一个证据网关。四个必需指标必须属于受信 job/instance，并使用 Prometheus 原始样本时间验证事件后的有限取证窗口；不匹配、过期、非法或歧义证据不可用于有效结论。运行 `python -m pytest -q tests/test_metric_scope.py tests/test_standard_gateway.py`，不需要模型或 Docker。详见 [测试与证据生命周期](docs/delivery/metric-scope-validation.md)。
 
 [状态](STATUS.md) · [架构](docs/architecture/overview.md) · [研究](docs/research/source-code-audit.md)
 

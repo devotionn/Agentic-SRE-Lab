@@ -4,6 +4,8 @@ from pathlib import Path
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 from urllib.parse import urlencode
+from standard.gateway import StandardGateway
+from standard.metric_scope import REQUIRED_METRICS, SCOPE, assess
 
 ROOT=Path(__file__).resolve().parents[1]
 RELEASES=json.loads((ROOT/"standard/releases.json").read_text())
@@ -26,11 +28,29 @@ def until(fn, predicate, timeout=90):
         time.sleep(1)
     raise RuntimeError(f"condition timed out: {str(last)[:500]}")
 
-def metric(name):
-    return get(PROM+"/api/v1/query?"+urlencode({"query":name}))
+def metric(name, evaluation):
+    if name not in REQUIRED_METRICS:
+        raise ValueError("unexpected metric")
+    # A range selector in an instant query returns the original raw sample
+    # timestamps; the instant-vector value timestamp would be the query step.
+    return get(PROM+"/api/v1/query?"+urlencode({
+        "query":f"{name}[{SCOPE.range_seconds}s]", "time":evaluation}))
 
-def sample(payload):
-    return float(payload["data"]["result"][0]["value"][1])
+def metric_snapshot(gateway, expected):
+    """The same gate is used by the ordinary evaluator and live Agent."""
+    item=gateway.collect("query_metrics")
+    if not gateway.validate([item["evidence_id"]]):
+        return None
+    values={n:s["value"] for n,s in item["selected_samples"].items()}
+    return item if values==expected else None
+
+def ready_metrics():
+    now=time.time()
+    payload={name:metric(name,now) for name in REQUIRED_METRICS}
+    # Readiness is a separate pre-incident observation; its timestamp
+    # contract is bounded relative to now, not the later request window.
+    checked=assess(payload,SCOPE,now-SCOPE.max_sample_age,now-SCOPE.max_sample_age,now,time.time())
+    return checked["evidence_applicability"]=="applicable" and checked["selected_samples"]["payment_pool_used"]["value"]==0
 
 def active_alerts(payload):
     return [x for x in payload if x.get("labels",{}).get("alertname")=="PaymentPoolExhausted" and x.get("status",{}).get("state")=="active"]
@@ -54,7 +74,7 @@ def trial(ref,out,live=False):
         try:
             (out/"compose-up.log").write_text(command("up","-d","--build",timeout=360))
             until(lambda:get(PAY+"/health"),lambda x:x.get("release")==sha)
-            until(lambda:metric("payment_pool_used"),lambda x:bool(x["data"]["result"]) and sample(x)==0)
+            until(ready_metrics, bool)
             until(lambda:get(ALERT+"/api/v2/alerts"),lambda x:not active_alerts(x))
             until(lambda:get(JAEGER+"/api/services"),lambda x:"data" in x)
             container=command("ps","-q","payment").strip()
@@ -73,10 +93,18 @@ def trial(ref,out,live=False):
             end=time.time()
             save("requests.json",{"codes":codes,"trace_ids":traces})
             assert codes==([200]*4+[503]*4 if fault else [200]*8),codes
-            metrics={}
-            for name,value in (("payment_requests_total",8),("payment_errors_total",expected),("payment_pool_used",expected)):
-                metrics[name]=until(lambda:metric(name),lambda x:bool(x["data"]["result"]) and sample(x)==value)
-            save("prometheus.json",metrics)
+            manifest=json.loads((out/"release.json").read_text())
+            gateway=StandardGateway(ROOT,manifest,out/"agent-raw",start,end,traces,metric,
+                lambda tid:get(JAEGER+"/api/traces/"+tid),
+                lambda:command("logs","--no-color","--no-log-prefix","payment",timeout=20))
+            expected_metrics={"payment_requests_total":8,"payment_errors_total":expected,
+                              "payment_pool_used":expected,"payment_pool_capacity":4}
+            try:
+                metrics=until(lambda:metric_snapshot(gateway,expected_metrics),bool,timeout=SCOPE.post_event_grace)
+            finally:
+                save("metric-evidence.json",list(gateway.items.values()))
+                save("metric-tool-calls.json",gateway.calls)
+            save("prometheus.json",metrics["structured_payload"])
             if fault:
                 prom_alerts=until(lambda:get(PROM+"/api/v1/alerts"),lambda x:any(a["labels"]["alertname"]=="PaymentPoolExhausted" and a["state"]=="firing" for a in x["data"]["alerts"]))
                 am_alerts=until(lambda:get(ALERT+"/api/v2/alerts"),lambda x:bool(active_alerts(x)))
@@ -93,12 +121,9 @@ def trial(ref,out,live=False):
                 assert any(s["traceID"]==tid and s["operationName"]=="POST /pay" and any(t["key"]=="git.commit" and t["value"]==sha for t in s["tags"]) for s in spans)
                 trace_data.append(payload)
             save("traces.json",trace_data)
-            result={"release":sha,"codes":codes,"pool_used":expected,"alert_firing":fault,"trace_count":len(trace_data),"source_exact":True,"passed":True}
+            result={"release":sha,"codes":codes,"pool_used":expected,"alert_firing":fault,"trace_count":len(trace_data),"source_exact":True,"metric_evidence_id":metrics["evidence_id"],"metric_scope_freshness_passed":True,"passed":True}
             if live:
-                from standard.gateway import StandardGateway
                 from lab.agent import investigate
-                manifest=json.loads((out/"release.json").read_text())
-                gateway=StandardGateway(ROOT,manifest,out/"agent-raw",start,end,traces,metric,lambda tid:get(JAEGER+"/api/traces/"+tid),lambda:command("logs","--no-color","--no-log-prefix","payment",timeout=20))
                 agent=investigate(gateway)
                 save("agent-rca.json",agent)
                 save("agent-evidence.json",list(gateway.items.values()))

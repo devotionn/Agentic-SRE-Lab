@@ -52,3 +52,82 @@ def test_tamper(tmp_path, monkeypatch):
     assert g.validate([e["evidence_id"]])
     (g.raw/e["raw_artifact_uri"]).write_text("tampered")
     assert not g.validate([e["evidence_id"]])
+
+def test_rejected_payload_retained(tmp_path, monkeypatch):
+    g,e=evidence(tmp_path,monkeypatch,lambda p:row(p)["metric"].update(instance="wrong"))
+    assert e["collection_status"]=="ok"
+    assert e["integrity_status"]=="verified"
+    assert e["scope_validation"]=="failed"
+    assert e["evidence_applicability"]=="rejected"
+    assert e["rejection_reasons"]
+    assert (g.raw/e["raw_artifact_uri"]).exists()
+    assert not g.validate([e["evidence_id"]])
+
+def test_pinned_query_time_and_no_model_path(tmp_path, monkeypatch):
+    from standard.experiment import metric_snapshot
+    clock=[EVAL]
+    queries=[]
+    monkeypatch.setattr("standard.gateway.time.time",lambda:clock[0])
+    def query(name,at):
+        queries.append(at)
+        return response(name)
+    g=StandardGateway(tmp_path,{"git_commit":"a"*40},tmp_path/"raw",START,END,[],query,None,None)
+    normal=metric_snapshot(g,{n:4 for n in NAMES})
+    assert normal and normal["query_parameters"]["query_evaluation_time"]==EVAL
+    clock[0]+=120
+    live=g.collect("query_metrics")
+    assert g.validate([normal["evidence_id"],live["evidence_id"]])
+    assert queries==[EVAL]*8
+
+def test_no_model_integration_rejects_wrong_scope(tmp_path,monkeypatch):
+    from standard.experiment import metric_snapshot
+    g,e=evidence(tmp_path,monkeypatch,lambda p:row(p)["metric"].update(instance="other"))
+    assert metric_snapshot(g,{n:4 for n in NAMES}) is None
+    assert not g.grade({"status":"Probable","evidence_ids":[e["evidence_id"]]})["coverage_gate"]
+
+def test_model_protocol_cannot_pass_insufficient_coverage(tmp_path,monkeypatch):
+    import io,json
+    from lab.agent import investigate
+    g,e=evidence(tmp_path,monkeypatch)
+    # Exercise real Agent decision validation without network or paid model.
+    for name,value in {"SRE_MODEL_API_KEY":"fake","SRE_MODEL_URL":"https://invalid.example","SRE_MODEL_ID":"stub"}.items():
+        monkeypatch.setenv(name,value)
+    answer={"status":"Probable","evidence_ids":[e["evidence_id"]]}
+    monkeypatch.setattr("lab.agent.urlopen",lambda *a,**kw:io.BytesIO(json.dumps({
+        "choices":[{"message":{"content":json.dumps(answer)}}]}).encode()))
+    assert investigate(g)["status"]=="Unknown"
+
+def test_query_uses_raw_range_selector_and_explicit_time(monkeypatch):
+    from standard import experiment
+    from urllib.parse import parse_qs,urlparse
+    seen=[]
+    monkeypatch.setattr(experiment,"get",lambda url:seen.append(parse_qs(urlparse(url).query)) or {})
+    experiment.metric(NAMES[0],EVAL)
+    assert seen==[{"query":[NAMES[0]+"[15s]"],"time":[str(EVAL)]}]
+
+def test_digest_cannot_be_replaced_with_raw_payload(tmp_path,monkeypatch):
+    import hashlib
+    from lab.evidence import canonical
+    g,e=evidence(tmp_path,monkeypatch)
+    e["structured_payload"][NAMES[0]]["data"]["result"][0]["values"][0][1]="999"
+    raw=canonical(e["structured_payload"])
+    e["content_hash"]=hashlib.sha256(raw).hexdigest()
+    (g.raw/e["raw_artifact_uri"]).write_bytes(raw)
+    assert not g.validate([e["evidence_id"]])
+    assert e["integrity_status"]=="failed"
+
+def test_scope_configuration_matches_prometheus():
+    from pathlib import Path
+    from standard.metric_scope import SCOPE
+    config=(Path(__file__).resolve().parents[1]/"standard/prometheus.yml").read_text()
+    assert f"scrape_interval: {SCOPE.scrape_interval:g}s" in config
+    assert f"job_name: {SCOPE.job}" in config
+    assert f'targets: ["{SCOPE.instance}"]' in config
+
+def test_sample_times_not_query_time(tmp_path,monkeypatch):
+    g,e=evidence(tmp_path,monkeypatch)
+    assert e["event_time_window"]==[START,END]
+    assert e["query_evaluation_time"]==EVAL
+    assert e["collected_at"]==EVAL
+    assert e["observed_at"]==104
+    assert all(s["sample_time"]==104 for s in e["selected_samples"].values())

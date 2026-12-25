@@ -1,0 +1,132 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_monitor_polling_does_not_consume_agent_budget ______________
+tests/test_sre_review_boundaries.py:32: in test_monitor_polling_does_not_consume_agent_budget
+    accepted=metric_snapshot(g,EXPECTED)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+standard/experiment.py:41: in metric_snapshot
+    item=gateway.collect("query_metrics")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+standard/gateway.py:22: in collect
+    if len(self.calls)>=12: raise ValueError("budget exhausted")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: budget exhausted
+_________ test_standard_metadata_tampering_fails_closed[observed_at-1] _________
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-a270578c4fc24f6e9db008e0749a993c'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c744fc4d0>.validate
+________ test_standard_metadata_tampering_fails_closed[collected_at-1] _________
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-d7c59ef966ef42edac97590a15890c77'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c744ffd70>.validate
+______ test_standard_metadata_tampering_fails_closed[time_window-value2] _______
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-fc85edc358414ed09d222bbcbceb282f'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74503aa0>.validate
+___ test_standard_metadata_tampering_fails_closed[event_time_window-value3] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-733967804a4f4f7db161f663b144beba'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74503cb0>.validate
+____ test_standard_metadata_tampering_fails_closed[query_evaluation_time-1] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-b6aad3190cc34d1dbcb4fb2a5ae9e41b'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c744d8260>.validate
+____ test_standard_metadata_tampering_fails_closed[query_parameters-value5] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-5063769ab71f49fd94227bb32c56e44b'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74501310>.validate
+_______ test_standard_metadata_tampering_fails_closed[source-query_logs] _______
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-b35aeb68e904468097d4fc5e9a18db8a'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c745020c0>.validate
+___ test_standard_metadata_tampering_fails_closed[evidence_type-query_logs] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-166a265430ac42c38c261da8c7b849dd'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74503140>.validate
+_ test_standard_metadata_tampering_fails_closed[raw_artifact_uri-unrelated.json] _
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-48e86a2782d94e9683b886a7cdc3a213'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c745fbf50>.validate
+____ test_standard_metadata_tampering_fails_closed[integrity_status-failed] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-2ab5f764dd8d442ebd22b2f68cf5d034'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c745fb770>.validate
+___ test_standard_metadata_tampering_fails_closed[selected_samples-value10] ____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-cd9cd3aefc5e413db765dc7bfce49754'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74503020>.validate
+____ test_standard_metadata_tampering_fails_closed[evidence_id-E-invented] _____
+tests/test_sre_review_boundaries.py:51: in test_standard_metadata_tampering_fails_closed
+    assert not g.validate([key])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-2aed81b17b2645d7b8c6026115278da3'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74501190>.validate
+____________________ test_business_mismatch_cannot_be_cited ____________________
+tests/test_sre_review_boundaries.py:58: in test_business_mismatch_cannot_be_cited
+    assert not g.validate([rejected])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-7822eb20c03d44359d0d26cbd4a40e5e'])
+E    +    where validate = <standard.gateway.StandardGateway object at 0x7f8c74503d70>.validate
+____________ test_direct_agent_collection_does_not_pin_monitor_time ____________
+tests/test_sre_review_boundaries.py:68: in test_direct_agent_collection_does_not_pin_monitor_time
+    assert metric_snapshot(g,EXPECTED) is not None
+E   AssertionError: assert None is not None
+E    +  where None = metric_snapshot(<standard.gateway.StandardGateway object at 0x7f8c74500980>, {'payment_errors_total': 4, 'payment_pool_capacity': 4, 'payment_pool_used': 4, 'payment_requests_total': 8})
+_____________________ test_poll_after_grace_does_not_query _____________________
+tests/test_sre_review_boundaries.py:77: in test_poll_after_grace_does_not_query
+    assert result is None and not queries
+E   AssertionError: assert ({'collected_at': 115, 'collection_status': 'ok', 'content_hash': '2e6550def073c7d1546fd5addb0d2c915ca21aed6b96e56cfab1871aecb28cdc', 'event_time_window': [100, 102], ...} is None)
+________________ test_sqlite_gateway_public_metadata_tampering _________________
+tests/test_sre_review_boundaries.py:85: in test_sqlite_gateway_public_metadata_tampering
+    assert not g.validate([e["evidence_id"]])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-efa27b0164a1d938de6e'])
+E    +    where validate = <lab.evidence.Gateway object at 0x7f8c744ff2f0>.validate
+______________ test_sqlite_gateway_raw_and_public_hash_tampering _______________
+tests/test_sre_review_boundaries.py:95: in test_sqlite_gateway_raw_and_public_hash_tampering
+    assert not g.validate([e["evidence_id"]])
+E   AssertionError: assert not True
+E    +  where True = validate(['E-efa27b0164a1d938de6e'])
+E    +    where validate = <lab.evidence.Gateway object at 0x7f8c744fefc0>.validate
+=========================== short test summary info ============================
+FAILED tests/test_sre_review_boundaries.py::test_monitor_polling_does_not_consume_agent_budget
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[observed_at-1]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[collected_at-1]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[time_window-value2]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[event_time_window-value3]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[query_evaluation_time-1]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[query_parameters-value5]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[source-query_logs]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[evidence_type-query_logs]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[raw_artifact_uri-unrelated.json]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[integrity_status-failed]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[selected_samples-value10]
+FAILED tests/test_sre_review_boundaries.py::test_standard_metadata_tampering_fails_closed[evidence_id-E-invented]
+FAILED tests/test_sre_review_boundaries.py::test_business_mismatch_cannot_be_cited
+FAILED tests/test_sre_review_boundaries.py::test_direct_agent_collection_does_not_pin_monitor_time
+FAILED tests/test_sre_review_boundaries.py::test_poll_after_grace_does_not_query
+FAILED tests/test_sre_review_boundaries.py::test_sqlite_gateway_public_metadata_tampering
+FAILED tests/test_sre_review_boundaries.py::test_sqlite_gateway_raw_and_public_hash_tampering
+18 failed in 0.20s
